@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>User Funnel Drop-off Analysis — Data Analyst Intern Assessment | Fobes Skill Itech</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F5F7FA; --surface:#FFFFFF; --surface-2:#EEF1F6;
+    --ink:#10203D; --ink-soft:#4B5A78; --line:#DCE2ED;
+    --blue:#2C5FDB; --blue-deep:#1C3F99; --teal:#0EA5A0; --amber:#E9A61B; --coral:#E15B5B;
+    --radius:14px; --shadow:0 8px 24px rgba(16,32,61,0.08); --shadow-lg:0 20px 50px rgba(16,32,61,0.14);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{background:var(--bg);color:var(--ink);font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;line-height:1.5;}
+  h1,h2,h3,.display{font-family:'Space Grotesk',sans-serif;}
+  .mono{font-family:'IBM Plex Mono',monospace;}
+  a{color:inherit;}
+
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:18px 32px;border-bottom:1px solid var(--line);background:var(--surface);position:sticky;top:0;z-index:60;}
+  .brand{display:flex;align-items:center;gap:10px;}
+  .brand-mark{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--blue),var(--teal));display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-family:'Space Grotesk',sans-serif;font-size:15px;flex-shrink:0;}
+  .brand-name{font-weight:600;font-size:15px;letter-spacing:0.2px;}
+  .brand-sub{font-size:11.5px;color:var(--ink-soft);margin-top:-2px;}
+  .timer-chip{display:flex;align-items:center;gap:8px;background:var(--surface-2);border:1px solid var(--line);padding:8px 14px;border-radius:999px;font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:500;color:var(--blue-deep);}
+  .timer-dot{width:7px;height:7px;border-radius:50%;background:var(--coral);animation:pulse 1.4s infinite;}
+  .timer-chip.idle .timer-dot{background:#B7BFCF;animation:none;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.25;}}
+
+  .wrap{max-width:920px;margin:0 auto;padding:0 24px;}
+
+  #screen-landing{padding:64px 0 40px;}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--teal);background:rgba(14,165,160,0.08);border:1px solid rgba(14,165,160,0.25);padding:5px 12px;border-radius:999px;margin-bottom:20px;}
+  .hero-title{font-size:clamp(28px,4.4vw,44px);font-weight:700;line-height:1.15;margin:0 0 14px;color:var(--ink);}
+  .hero-title span{color:var(--blue);}
+  .hero-desc{font-size:16.5px;color:var(--ink-soft);max-width:640px;margin:0 0 30px;}
+
+  .meta-row{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:36px;}
+  .meta-pill{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 16px;display:flex;flex-direction:column;gap:2px;min-width:130px;box-shadow:var(--shadow);}
+  .meta-pill .label{font-size:11px;text-transform:uppercase;letter-spacing:0.06em;color:var(--ink-soft);}
+  .meta-pill .value{font-weight:600;font-size:14.5px;}
+
+  /* signature: funnel visualization */
+  .funnel-stage{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:24px 24px 20px;margin-bottom:28px;}
+  .funnel-stage h3{margin:0 0 16px;font-size:14px;color:var(--ink-soft);font-weight:600;}
+  .funnel-bar-row{display:grid;grid-template-columns:150px 1fr 60px;align-items:center;gap:12px;margin-bottom:10px;}
+  .funnel-bar-row .step-label{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--ink-soft);}
+  .funnel-track{background:var(--surface-2);border-radius:6px;height:20px;overflow:hidden;}
+  .funnel-fill{height:100%;border-radius:6px;background:linear-gradient(90deg,var(--blue),var(--teal));width:0;transition:width 1s ease;}
+  .funnel-fill.drop{background:linear-gradient(90deg,var(--coral),#f08a8a);}
+  .funnel-pct{font-family:'IBM Plex Mono',monospace;font-size:12.5px;font-weight:600;text-align:right;}
+
+  .dataset-btn-row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:36px;}
+  .btn{appearance:none;border:none;cursor:pointer;font-family:'Inter',sans-serif;font-weight:600;font-size:15px;padding:14px 26px;border-radius:10px;display:inline-flex;align-items:center;gap:10px;transition:transform .15s ease, box-shadow .15s ease, background .15s ease;}
+  .btn-primary{background:var(--blue);color:#fff;box-shadow:0 10px 24px rgba(44,95,219,0.30);}
+  .btn-primary:hover{background:var(--blue-deep);transform:translateY(-1px);}
+  .btn-primary:disabled{background:#B9C4DA;box-shadow:none;cursor:not-allowed;transform:none;}
+  .btn-secondary{background:var(--surface);color:var(--blue-deep);border:1px solid var(--line);box-shadow:var(--shadow);}
+  .btn-secondary:hover{border-color:var(--blue);background:var(--surface-2);}
+  .btn-small{padding:9px 16px;font-size:13.5px;}
+
+  #screen-main{display:none;padding:40px 0 100px;}
+  .section-tag{font-family:'IBM Plex Mono',monospace;font-size:11.5px;letter-spacing:0.08em;color:var(--blue-deep);text-transform:uppercase;margin-bottom:8px;display:block;}
+  .section{margin-bottom:52px;}
+  .section h2{font-size:22px;margin:0 0 14px;}
+  .desc-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:26px 28px;box-shadow:var(--shadow);font-size:15.5px;color:var(--ink-soft);}
+  .desc-card b{color:var(--ink);}
+
+  .card-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;}
+  .point-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px 20px 18px;box-shadow:var(--shadow);}
+  .point-card .icon{width:32px;height:32px;border-radius:8px;background:var(--surface-2);display:flex;align-items:center;justify-content:center;margin-bottom:12px;font-size:15px;}
+  .point-card h4{margin:0 0 6px;font-size:15px;}
+  .point-card p{margin:0;font-size:13.8px;color:var(--ink-soft);}
+
+  .bonus-card{background:linear-gradient(180deg,#FFFDF6,#FFFFFF);border:1px solid #F0DFA8;border-radius:var(--radius);padding:18px 20px;box-shadow:var(--shadow);display:flex;gap:14px;align-items:flex-start;}
+  .bonus-card + .bonus-card{margin-top:12px;}
+  .bonus-badge{flex-shrink:0;background:var(--amber);color:#fff;font-size:10.5px;font-weight:700;padding:4px 8px;border-radius:6px;font-family:'IBM Plex Mono',monospace;letter-spacing:.03em;}
+  .bonus-card h4{margin:0 0 4px;font-size:14.5px;}
+  .bonus-card p{margin:0;font-size:13.6px;color:var(--ink-soft);}
+
+  .categories-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;}
+  .cat-chip{font-family:'IBM Plex Mono',monospace;font-size:12.5px;border:1px solid var(--line);background:var(--surface);padding:6px 12px;border-radius:8px;color:var(--ink-soft);}
+
+  /* dataset section inside main */
+  .dataset-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px 24px;}
+  .dataset-card-top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;}
+  .dataset-card-top p{margin:0;font-size:13.8px;color:var(--ink-soft);max-width:520px;}
+  table.data-table{width:100%;border-collapse:collapse;font-family:'IBM Plex Mono',monospace;font-size:12.5px;}
+  table.data-table th{background:var(--surface-2);text-align:left;padding:9px 10px;font-weight:600;color:var(--ink);border-bottom:1px solid var(--line);}
+  table.data-table td{padding:8px 10px;border-bottom:1px solid var(--line);color:var(--ink-soft);}
+  .table-scroll{max-height:260px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;}
+  .schema-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;}
+  .schema-chip{font-family:'IBM Plex Mono',monospace;font-size:12px;background:var(--surface-2);padding:5px 10px;border-radius:6px;color:var(--blue-deep);}
+
+  .submit-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:28px;box-shadow:var(--shadow-lg);}
+  .field-label{font-size:13px;font-weight:600;margin-bottom:8px;display:block;}
+  .field-hint{font-size:12.5px;color:var(--ink-soft);margin:-4px 0 10px;}
+  textarea, input[type=text]{width:100%;border:1px solid var(--line);border-radius:9px;padding:12px 14px;font-family:'Inter',sans-serif;font-size:14px;color:var(--ink);background:var(--surface-2);resize:vertical;}
+  textarea:focus, input[type=text]:focus{outline:2px solid var(--blue);outline-offset:1px;background:#fff;}
+  .drop-zone{border:1.5px dashed var(--line);border-radius:10px;padding:22px;text-align:center;color:var(--ink-soft);font-size:13.5px;margin-top:8px;background:var(--surface-2);}
+  .drop-zone b{color:var(--blue-deep);}
+  .submit-footer{display:flex;justify-content:space-between;align-items:center;margin-top:22px;flex-wrap:wrap;gap:14px;}
+  .note{font-size:12.5px;color:var(--ink-soft);}
+
+  #screen-confirm{display:none;padding:90px 0;text-align:center;}
+  .check-circle{width:74px;height:74px;border-radius:50%;background:rgba(14,165,160,0.12);display:flex;align-items:center;justify-content:center;margin:0 auto 24px;}
+  .check-circle svg{width:34px;height:34px;}
+  #screen-confirm h2{font-size:26px;margin:0 0 10px;}
+  #screen-confirm p{color:var(--ink-soft);font-size:15px;max-width:440px;margin:0 auto 26px;}
+  .ref-box{display:inline-block;background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:12px 20px;font-family:'IBM Plex Mono',monospace;font-size:13px;color:var(--blue-deep);box-shadow:var(--shadow);}
+
+  footer.brandfoot{text-align:center;padding:26px 20px;color:var(--ink-soft);font-size:12px;border-top:1px solid var(--line);margin-top:20px;}
+
+  @media (max-width:700px){
+    .card-grid{grid-template-columns:1fr;}
+    .topbar{padding:14px 18px;}
+    #screen-landing{padding:40px 0 24px;}
+    .funnel-bar-row{grid-template-columns:100px 1fr 46px;}
+    .dataset-card-top{flex-direction:column;align-items:flex-start;}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .funnel-fill{transition:none;}
+    .timer-dot{animation:none;}
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <div class="brand-mark">FS</div>
+    <div>
+      <div class="brand-name">Fobes Skill Itech Pvt Ltd</div>
+      <div class="brand-sub">Technical Assessment Portal</div>
+    </div>
+  </div>
+  <div class="timer-chip idle" id="timerChip">
+    <span class="timer-dot"></span>
+    <span id="timerText">60:00</span>
+  </div>
+</div>
+
+<!-- ================= LANDING ================= -->
+<div id="screen-landing">
+  <div class="wrap">
+    <span class="eyebrow">● DATA ANALYST INTERN ASSESSMENT</span>
+    <h1 class="hero-title">Website/App User Funnel <span>Drop-off Analysis</span></h1>
+    <p class="hero-desc">Given event-level signup/checkout data, calculate the conversion rate at each stage of the funnel and pinpoint exactly where users are dropping off — the same weekly task product analysts run at every tech company.</p>
+
+    <div class="meta-row">
+      <div class="meta-pill"><span class="label">Duration</span><span class="value">60 minutes</span></div>
+      <div class="meta-pill"><span class="label">Level</span><span class="value">Beginner</span></div>
+      <div class="meta-pill"><span class="label">Stack</span><span class="value">Excel / SQL / Python</span></div>
+      <div class="meta-pill"><span class="label">Mode</span><span class="value">Individual</span></div>
+    </div>
+
+    <div class="funnel-stage">
+      <h3>Live funnel preview</h3>
+      <div id="funnelBars"></div>
+    </div>
+
+    <div class="dataset-btn-row">
+      <button class="btn btn-secondary" id="viewDatasetBtnLanding">📊 View Sample Dataset</button>
+      <button class="btn btn-primary" id="startBtn">▶ Start Assessment</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= MAIN ================= -->
+<div id="screen-main">
+  <div class="wrap">
+
+    <div class="section">
+      <span class="section-tag">Description</span>
+      <h2>What you're analyzing</h2>
+      <div class="desc-card">
+        <p style="margin-top:0">You're given event-level data from a signup/checkout flow — each row records a <b>user_id</b>, the <b>step</b> they reached, and a <b>timestamp</b>. Users move through a fixed sequence of steps (e.g., Visited Site → Signup Started → Details Filled → Email Verified → Purchase Completed), but not everyone makes it to the end.</p>
+        <p>Your task: for each stage, calculate how many unique users reached it and what percentage of the previous stage that represents (the conversion rate). Then identify the single stage with the <b>biggest drop-off</b> — the point where the funnel leaks the most users — and note it clearly.</p>
+        <p style="margin-bottom:0">This is exactly the kind of analysis a product/growth team reviews every week to decide where to fix friction in an app or website.</p>
+      </div>
+      <div class="categories-row">
+        <span class="cat-chip">#funnel-analysis</span>
+        <span class="cat-chip">#conversion-rate</span>
+        <span class="cat-chip">#groupby</span>
+        <span class="cat-chip">#drop-off</span>
+        <span class="cat-chip">#product-analytics</span>
+      </div>
+    </div>
+
+    <div class="section">
+      <span class="section-tag">Inbuilt Dataset</span>
+      <h2>Sample dataset</h2>
+      <div class="dataset-card">
+        <div class="dataset-card-top">
+          <p>A ready-to-use dummy dataset of funnel events is built into this page — no need to source your own data. Preview it below or download it as a CSV to work with directly in Excel/Python/SQL.</p>
+          <button class="btn btn-secondary btn-small" id="downloadCsvBtn">⬇ Download CSV</button>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table" id="dataTable">
+            <thead><tr><th>user_id</th><th>step</th><th>timestamp</th></tr></thead>
+            <tbody id="dataTableBody"></tbody>
+          </table>
+        </div>
+        <div class="schema-row">
+          <span class="schema-chip">user_id: string</span>
+          <span class="schema-chip">step: visited_site | signup_started | details_filled | email_verified | purchase_completed</span>
+          <span class="schema-chip">timestamp: ISO datetime</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <span class="section-tag">Project Understanding</span>
+      <h2>What this evaluates</h2>
+      <div class="card-grid">
+        <div class="point-card">
+          <div class="icon">🧮</div>
+          <h4>Data aggregation</h4>
+          <p>Can they group event data by step and count unique users at each stage correctly?</p>
+        </div>
+        <div class="point-card">
+          <div class="icon">📐</div>
+          <h4>Conversion rate logic</h4>
+          <p>Do they compute stage-to-stage percentage correctly, not just overall completion rate?</p>
+        </div>
+        <div class="point-card">
+          <div class="icon">🔍</div>
+          <h4>Drop-off identification</h4>
+          <p>Can they correctly spot and justify which single stage loses the most users?</p>
+        </div>
+        <div class="point-card">
+          <div class="icon">🗂️</div>
+          <h4>Step ordering awareness</h4>
+          <p>Do they respect the funnel's fixed sequence rather than treating steps as unordered categories?</p>
+        </div>
+        <div class="point-card">
+          <div class="icon">📈</div>
+          <h4>Communication of insight</h4>
+          <p>Is the final output (table/chart) clear enough for a non-technical stakeholder to act on?</p>
+        </div>
+        <div class="point-card">
+          <div class="icon">🧩</div>
+          <h4>Data quality handling</h4>
+          <p>What do they do with duplicate events per user, or users who skip a step?</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <span class="section-tag">Extra Assessment Build-Ups</span>
+      <h2>Bonus objectives</h2>
+
+      <div class="bonus-card">
+        <span class="bonus-badge">BONUS</span>
+        <div><h4>Funnel visualization</h4><p>Build a simple funnel or bar chart showing user counts at each stage, not just a table of numbers.</p></div>
+      </div>
+      <div class="bonus-card">
+        <span class="bonus-badge">BONUS</span>
+        <div><h4>Time-to-convert</h4><p>Calculate the average time users take between two consecutive stages, in addition to the conversion rate.</p></div>
+      </div>
+      <div class="bonus-card">
+        <span class="bonus-badge">BONUS</span>
+        <div><h4>Automated flagging</h4><p>Write logic that automatically prints/highlights the biggest drop-off stage, rather than reading it off a table manually.</p></div>
+      </div>
+      <div class="bonus-card">
+        <span class="bonus-badge">BONUS</span>
+        <div><h4>Segment comparison</h4><p>If you assign users a rough segment (e.g., by user_id pattern), compare conversion rates across segments.</p></div>
+      </div>
+      <div class="bonus-card">
+        <span class="bonus-badge">BONUS</span>
+        <div><h4>Recommendation note (3–5 lines)</h4><p>Based on the biggest drop-off, suggest one concrete product change that might reduce it.</p></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <span class="section-tag">Submission</span>
+      <h2>Submit your work</h2>
+      <div class="submit-card">
+        <label class="field-label" for="repoLink">GitHub / Colab / Sheet link</label>
+        <div class="field-hint">Paste a link to your notebook, spreadsheet, or shared file.</div>
+        <input type="text" id="repoLink" placeholder="https://github.com/your-username/funnel-dropoff-analysis">
+
+        <div style="height:18px"></div>
+
+        <label class="field-label" for="approach">Approach summary (2–4 lines)</label>
+        <div class="field-hint">Briefly describe your method and the drop-off stage you found.</div>
+        <textarea id="approach" rows="4" placeholder="e.g. Grouped events by step, calculated unique user counts per stage, found biggest drop-off between details_filled and email_verified..."></textarea>
+
+        <div class="drop-zone">📎 Drag & drop your file here, or attach via the link above — <b>upload not required if a link is provided</b></div>
+
+        <div class="submit-footer">
+          <span class="note" id="validationNote">Add a link or notes to enable submission.</span>
+          <button class="btn btn-primary" id="submitBtn" disabled>✓ Submit Assessment</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ================= CONFIRMATION ================= -->
+<div id="screen-confirm">
+  <div class="wrap">
+    <div class="check-circle">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M4 12.5L9.5 18L20 6" stroke="#0EA5A0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <h2>Assessment submitted</h2>
+    <p>Your User Funnel Drop-off Analysis submission has been recorded. The Fobes Skill Itech hiring team will review it and follow up on next steps.</p>
+    <div class="ref-box" id="refBox">REF-000000</div>
+  </div>
+</div>
+
+<footer class="brandfoot">Fobes Skill Itech Pvt Ltd — Data Analyst Internship Program · Technical Assessment</footer>
+
+<script>
+  // ---- dummy dataset ----
+  const steps = ['visited_site','signup_started','details_filled','email_verified','purchase_completed'];
+  const stepCounts = {visited_site:200, signup_started:150, details_filled:96, email_verified:52, purchase_completed:44};
+  // generate rows
+  function pad(n){ return n.toString().padStart(3,'0'); }
+  function randomTimestamp(baseHourOffset){
+    const d = new Date(2026, 6, 20, 9, 0, 0);
+    d.setMinutes(d.getMinutes() + baseHourOffset + Math.floor(Math.random()*40));
+    return d.toISOString().slice(0,19).replace('T',' ');
+  }
+  let rows = [];
+  let uid = 1;
+  steps.forEach((step, sIdx) => {
+    const count = stepCounts[step];
+    for(let i=0;i<count;i++){
+      rows.push({user_id:'U'+pad(uid), step:step, timestamp:randomTimestamp(sIdx*15)});
+      uid++;
+      if(uid > 200) uid = ((uid-1) % 200) + 1; // reuse ids so funnel narrows realistically
+    }
+  });
+  // shuffle a bit for realism
+  rows.sort(()=>Math.random()-0.5);
+
+  const tbody = document.getElementById('dataTableBody');
+  rows.slice(0,60).forEach(r => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${r.user_id}</td><td>${r.step}</td><td>${r.timestamp}</td>`;
+    tbody.appendChild(tr);
+  });
+
+  function buildCsv(){
+    let csv = 'user_id,step,timestamp\n';
+    rows.forEach(r => { csv += `${r.user_id},${r.step},${r.timestamp}\n`; });
+    return csv;
+  }
+
+  function downloadCsv(){
+    const csv = buildCsv();
+    const blob = new Blob([csv], {type:'text/csv'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'funnel_events_sample.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+  document.getElementById('downloadCsvBtn').addEventListener('click', downloadCsv);
+  document.getElementById('viewDatasetBtnLanding').addEventListener('click', () => {
+    startBtn.click();
+    setTimeout(()=>{ document.getElementById('dataTable').scrollIntoView({behavior:'smooth', block:'center'}); }, 50);
+  });
+
+  // ---- funnel bar animation ----
+  const funnelBars = document.getElementById('funnelBars');
+  const stepLabels = {visited_site:'Visited Site', signup_started:'Signup Started', details_filled:'Details Filled', email_verified:'Email Verified', purchase_completed:'Purchase Done'};
+  const maxCount = stepCounts.visited_site;
+  steps.forEach((step, idx) => {
+    const pct = Math.round((stepCounts[step]/maxCount)*100);
+    const prevPct = idx===0 ? 100 : Math.round((stepCounts[step]/stepCounts[steps[idx-1]])*100);
+    const row = document.createElement('div');
+    row.className = 'funnel-bar-row';
+    const isBigDrop = prevPct < 65;
+    row.innerHTML = `<span class="step-label">${stepLabels[step]}</span>
+      <div class="funnel-track"><div class="funnel-fill ${isBigDrop ? 'drop' : ''}" data-pct="${pct}"></div></div>
+      <span class="funnel-pct">${pct}%</span>`;
+    funnelBars.appendChild(row);
+  });
+  setTimeout(()=>{
+    document.querySelectorAll('.funnel-fill').forEach(el => { el.style.width = el.dataset.pct + '%'; });
+  }, 200);
+
+  // ---- start button / timer ----
+  const startBtn = document.getElementById('startBtn');
+  const screenLanding = document.getElementById('screen-landing');
+  const screenMain = document.getElementById('screen-main');
+  const timerChip = document.getElementById('timerChip');
+  const timerText = document.getElementById('timerText');
+  const totalSeconds = 60*60;
+  let remaining = totalSeconds;
+  let tickInterval = null;
+  let started = false;
+
+  function formatTime(s){
+    const m = Math.floor(s/60).toString().padStart(2,'0');
+    const sec = Math.floor(s%60).toString().padStart(2,'0');
+    return m + ':' + sec;
+  }
+
+  startBtn.addEventListener('click', () => {
+    screenLanding.style.display = 'none';
+    screenMain.style.display = 'block';
+    timerChip.classList.remove('idle');
+    window.scrollTo({top:0, behavior:'instant'});
+    if(!started){
+      started = true;
+      tickInterval = setInterval(() => {
+        remaining--;
+        if(remaining <= 0){
+          remaining = 0;
+          clearInterval(tickInterval);
+        }
+        timerText.textContent = formatTime(remaining);
+      }, 1000);
+    }
+  });
+
+  // ---- submission validation ----
+  const repoLink = document.getElementById('repoLink');
+  const approach = document.getElementById('approach');
+  const submitBtn = document.getElementById('submitBtn');
+  const validationNote = document.getElementById('validationNote');
+
+  function checkValid(){
+    const valid = repoLink.value.trim().length > 4 || approach.value.trim().length > 10;
+    submitBtn.disabled = !valid;
+    validationNote.textContent = valid ? 'Ready to submit.' : 'Add a link or notes to enable submission.';
+  }
+  repoLink.addEventListener('input', checkValid);
+  approach.addEventListener('input', checkValid);
+
+  submitBtn.addEventListener('click', () => {
+    clearInterval(tickInterval);
+    document.getElementById('screen-main').style.display = 'none';
+    document.getElementById('screen-confirm').style.display = 'block';
+    const ref = 'FS-DA-' + Math.floor(100000 + Math.random()*900000);
+    document.getElementById('refBox').textContent = ref;
+    window.scrollTo({top:0, behavior:'instant'});
+  });
+</script>
+
+</body>
+</html>
